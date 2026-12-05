@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Мой рабочий день</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="planner">
+    <header class="page-header">
+      <p class="subtitle">Планировщик бухгалтерских задач</p>
+      <h1>Мой рабочий день</h1>
+      <button id="add-task" class="primary" type="button" disabled>Добавить задачу</button>
+    </header>
+
+    <nav class="view-switcher" aria-label="Режим просмотра">
+      <button id="view-week" type="button" data-view="week" aria-pressed="true" aria-controls="task-sections">Неделя</button>
+      <button id="view-clients" type="button" data-view="clients" aria-pressed="false" aria-controls="task-sections">По клиентам</button>
+      <button id="view-all" type="button" data-view="all" aria-pressed="false" aria-controls="task-sections">Все задачи</button>
+    </nav>
+    <section id="week-panel" class="week-panel" aria-labelledby="week-heading">
+      <div class="week-summary">
+        <h2 id="week-heading">Неделя</h2>
+        <p class="week-range" role="status" aria-live="polite" aria-atomic="true">
+          <time id="week-start"></time><span aria-hidden="true"> — </span><time id="week-end"></time>
+          <span id="week-label" class="week-label"></span>
+        </p>
+      </div>
+      <nav class="week-navigation" aria-label="Выбор недели">
+        <button id="previous-week" type="button">Предыдущая неделя</button>
+        <button id="current-week" type="button">Текущая неделя</button>
+        <button id="next-week" type="button">Следующая неделя</button>
+      </nav>
+    </section>
+
+    <p id="storage-notice" class="notice" role="status" hidden></p>
+    <p id="action-notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <div id="task-sections" class="task-sections">
+      <section class="task-section" aria-labelledby="pending-heading">
+        <h2 id="pending-heading">Невыполненные</h2>
+        <ul id="pending-tasks" class="task-list"></ul>
+        <p id="pending-empty" class="empty-state">На выбранную неделю нет невыполненных задач.</p>
+      </section>
+      <section class="task-section" aria-labelledby="completed-heading">
+        <h2 id="completed-heading">Выполненные</h2>
+        <ul id="completed-tasks" class="task-list"></ul>
+        <p id="completed-empty" class="empty-state">На выбранной неделе пока нет выполненных задач.</p>
+      </section>
+    </div>
+    <p class="storage-info">Данные хранятся только в этом браузере и при прежнем способе открытия страницы. Между компьютером и телефоном, разными браузерами и локальным файлом и сайтом они автоматически не переносятся. Очистка данных браузера может удалить задачи.</p>
+    <noscript><p class="notice">Для переключения недель включите JavaScript в браузере.</p></noscript>
+  </main>
+  <dialog id="task-dialog" aria-labelledby="task-dialog-heading" closedby="closerequest">
+    <form id="task-form" novalidate>
+      <h2 id="task-dialog-heading">Новая задача</h2>
+      <p class="form-hint">Все поля обязательны.</p>
+      <label for="task-title">Название задачи</label>
+      <input id="task-title" name="title" type="text" required autofocus aria-describedby="title-error">
+      <p id="title-error" class="field-error" hidden></p>
+      <label for="task-client">Клиент или организация</label>
+      <input id="task-client" name="client" type="text" required aria-describedby="client-error">
+      <p id="client-error" class="field-error" hidden></p>
+      <label for="task-date">Дата выполнения</label>
+      <input id="task-date" name="date" type="date" min="0001-01-01" max="9999-12-31" required aria-describedby="date-error">
+      <p id="date-error" class="field-error" hidden></p>
+      <label for="task-type">Вид задачи</label>
+      <select id="task-type" name="type" required aria-describedby="type-error">
+        <option value="deadline">По сроку</option>
+        <option value="operational">Операционная</option>
+        <option value="event">Событийная</option>
+      </select>
+      <p id="type-error" class="field-error" hidden></p>
+      <p id="form-notice" class="notice" role="alert" hidden></p>
+      <div class="form-actions">
+        <button id="submit-task" class="primary" type="submit">Добавить</button>
+        <button id="cancel-task" type="button">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="move-dialog" aria-labelledby="move-dialog-heading" closedby="closerequest">
+    <form id="move-form" novalidate>
+      <h2 id="move-dialog-heading">Перенести задачу</h2>
+      <p id="move-task-title"></p>
+      <p>Текущая дата: <time id="move-current-date"></time></p>
+      <label for="move-date">Новая дата выполнения</label>
+      <input id="move-date" name="date" type="date" min="0001-01-01" max="9999-12-31" required aria-describedby="move-date-error">
+      <p id="move-date-error" class="field-error" hidden></p>
+      <p id="move-notice" class="notice" role="alert" hidden></p>
+      <div class="form-actions">
+        <button id="submit-move" class="primary" type="submit">Перенести</button>
+        <button id="cancel-move" type="button">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-dialog-heading" aria-describedby="delete-task-title delete-warning" closedby="closerequest">
+    <form id="delete-form" novalidate>
+      <h2 id="delete-dialog-heading">Удалить задачу?</h2>
+      <p id="delete-task-title"></p>
+      <p id="delete-warning">Задача будет удалена без возможности восстановления.</p>
+      <p id="delete-notice" class="notice" role="alert" hidden></p>
+      <div class="form-actions">
+        <button id="cancel-delete" type="button">Отмена</button>
+        <button id="confirm-delete" class="danger" type="submit">Удалить</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
